@@ -1,0 +1,11 @@
+{
+  "name": "y2k-digital-radio",
+  "private": true,
+  "license": "MIT",
+  "description": "Web radio player in a single HTML file, with a classic 90s player look",
+  "scripts": {
+    "build": "python3 build.py",
+    "test": "cd test && python3 make_test_skin.py && node player.js && node areas.js && node menus.js"
+  },
+  "devDependencies": { "playwright": "^1.50.0" }
+}

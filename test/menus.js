@@ -1,0 +1,19 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1150,height:560}});p.on('pageerror',e=>console.log('ERR',e.message));
+const IT=['','Lombardia','Milano','Roma','Forlì-Cesena','Friuli Venezia Giulia','Trentino-Alto Adige','Bolzano','Lazio','Torino','Cagliari','Valle d\'Aosta','Emilia-Romagna'],GB=['','England','Wales [Cymru GB-CYM]','Swansea [Abertawe GB-ATA]','Glasgow City','Kent','Northern Ireland','London, City of'];
+let urls=[];await p.route(/^https:/,r=>{const u=new URL(r.request().url()),o={'access-control-allow-origin':'*'};urls.push(u.search);
+ if(/servers/.test(u))return r.fulfill({headers:o,json:[{name:'de1.api.radio-browser.info'}]});
+ if(/countries/.test(u))return r.fulfill({headers:o,json:[{iso_3166_1:'IT',stationcount:9},{iso_3166_1:'GB',stationcount:9},...['FR','DE','ES','PT','AT','BE','CH','NL','SE','NO','FI','DK','PL','GR','IE','US','CA','BR','AR','JP'].map(c=>({iso_3166_1:c,stationcount:3})),{iso_3166_1:'',stationcount:3}]});
+ const c=u.searchParams.get('countrycode'),L=c==='IT'?IT:c==='GB'?GB:['Paris'];return r.fulfill({headers:o,json:L.map((s,i)=>({name:(i%3?'':'- ')+['Zeta','Ébano','105','Radio Àlfa','m2o'][i%5]+' '+s,url_resolved:'https://x.test/'+c+i,codec:'MP3',bitrate:128,tags:'pop',countrycode:c||'FR',state:s}))})});
+await p.goto('file://'+require('path').resolve(__dirname,'../y2k-digital-radio.html'));await p.waitForTimeout(300);
+
+const M=()=>p.evaluate(()=>{const m=document.querySelector('#menu');if(!m)return null;const b=m.getBoundingClientRect();return{at:m.querySelector('.at')?.textContent,n:m.querySelectorAll('[role=option]').length,inside:b.top>=0&&b.left>=0&&b.bottom<=innerHeight&&b.right<=innerWidth,h:Math.round(b.height)}});
+await p.click('#preset');console.log('preset',await M());await p.locator('#menu li',{hasText:'Bass'}).click();console.log(await p.evaluate(()=>[$('preset').value,eq.on,eq.g[0],document.activeElement.id]),await M());
+await p.click('[data-tab=find]');await p.waitForTimeout(300);await p.click('#country');console.log('country',await M());await p.keyboard.type('ita');console.log(await M());await p.screenshot({path:'out/menu0.png'});await p.keyboard.press('Enter');await p.waitForTimeout(200);console.log(await p.evaluate(()=>[area.c,$('skinsel').value]));
+await p.focus('#region');await p.keyboard.press('ArrowDown');await p.keyboard.press('l');console.log('region',await M());await p.keyboard.press('Escape');console.log(await M(),await p.evaluate(()=>document.activeElement.id));
+await p.click('#skinsel');console.log('skin',await M());await p.locator('#menu li',{hasText:'Mars'}).click();await p.waitForTimeout(400);
+let k=0;for(const sk of ['mars','reef','pizza','manor','pocket']){if(sk!=='mars'){await p.click('#skinsel');await p.locator('#menu li',{hasText:{reef:'Reef',pizza:'Pizzeria',manor:'Haunted',pocket:'Pocket'}[sk]}).click();await p.waitForTimeout(300)}
+ const q=sk==='pocket'?'#preset':'#cl select';const b=await p.locator(q).boundingBox();await p.mouse.click(b.x+5,b.y+5);console.log(sk,await M());await p.screenshot({path:`out/menu-${sk}.png`});await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter');console.log(await p.evaluate(()=>$('preset').value))}
+await p.click('#country');await p.screenshot({path:'out/menu-country.png'});await p.mouse.click(5,5);console.log('outside',await M());
+await p.click('#size');await p.click('#size');await p.click('#preset');console.log('zoom1.5',await M(),await p.evaluate(()=>{const a=$('preset').getBoundingClientRect(),b=document.querySelector('#menu').getBoundingClientRect();return[a.left,b.left,a.bottom,b.top].map(Math.round)}));
+await b.close()})()
